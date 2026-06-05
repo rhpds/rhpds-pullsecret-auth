@@ -1,0 +1,72 @@
+{{- if (.Values.rhpdsPullsecretAuth).enable }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rhpds-pullsecret-auth-merge
+  namespace: rhpds-pullsecret-auth
+  labels:
+    {{- include "rhpds-pullsecret-auth.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "rhpds-pullsecret-auth.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "rhpds-pullsecret-auth.selectorLabels" . | nindent 8 }}
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      serviceAccountName: rhpds-pullsecret-auth-merge
+      securityContext:
+        runAsNonRoot: true
+      containers:
+      - name: merge
+        image: "{{ .Values.rhpdsPullsecretAuth.image.repository }}:{{ .Values.rhpdsPullsecretAuth.image.tag }}"
+        imagePullPolicy: {{ .Values.rhpdsPullsecretAuth.image.pullPolicy }}
+        command: ["python3", "/scripts/merge.py"]
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        env:
+        - name: MERGE_DEBUG
+          value: "{{ .Values.rhpdsPullsecretAuth.debug }}"
+        - name: MERGE_DRY_RUN
+          value: "{{ .Values.rhpdsPullsecretAuth.dryRun }}"
+        - name: MERGE_INTERVAL
+          value: "{{ .Values.rhpdsPullsecretAuth.mergeInterval }}"
+        volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+          readOnly: true
+        - name: robot-auth
+          mountPath: /var/run/secrets/rhpds-pullsecret
+          readOnly: true
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - test -f /tmp/heartbeat && test $(($(date +%s) - $(cat /tmp/heartbeat | cut -d. -f1))) -lt 900
+          initialDelaySeconds: 30
+          periodSeconds: 60
+          failureThreshold: 3
+        resources:
+          requests:
+            memory: "32Mi"
+            cpu: "10m"
+          limits:
+            memory: "64Mi"
+            cpu: "50m"
+      volumes:
+      - name: scripts
+        configMap:
+          name: rhpds-pullsecret-auth-merge-script
+      - name: robot-auth
+        secret:
+          secretName: rhpds-pullsecret-robot-auth
+          optional: true
+{{- end }}

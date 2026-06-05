@@ -1,0 +1,9 @@
+{{- if (.Values.rhpdsPullsecretAuth).enable }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rhpds-pullsecret-auth
+  labels:
+    {{- include "rhpds-pullsecret-auth.labels" . | nindent 4 }}
+{{- end }}

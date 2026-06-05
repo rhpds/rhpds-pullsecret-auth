@@ -1,0 +1,11 @@
+---
+rhpdsPullsecretAuth:
+  enable: false
+  bitwardenSecretName: rhpds-pullsecret-clusterpull
+  debug: false
+  dryRun: false
+  mergeInterval: 600
+  image:
+    repository: registry.redhat.io/ubi9/python-311
+    tag: "1-1779945715"
+    pullPolicy: IfNotPresent

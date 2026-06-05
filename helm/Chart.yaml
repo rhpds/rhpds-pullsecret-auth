@@ -1,0 +1,10 @@
+---
+apiVersion: v2
+name: rhpds-pullsecret-auth
+description: Merges registry auth entries from Bitwarden into the global pull-secret
+type: application
+version: 0.0.0
+appVersion: 0.0.0
+maintainers:
+- name: Marcos Amorim
+  email: mamorim@redhat.com
